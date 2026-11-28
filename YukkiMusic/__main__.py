@@ -9,7 +9,6 @@
 
 import asyncio
 import importlib
-import sys
 
 from pyrogram import idle
 from pytgcalls.exceptions import NoActiveGroupCall
@@ -60,17 +59,19 @@ async def init():
     )
     await userbot.start()
     await Yukki.start()
-    try:
-        await Yukki.stream_call(
-            "http://docs.evostream.com/sample_content/assets/sintel1m720p.mp4"
-        )
-    except NoActiveGroupCall:
-        LOGGER("YukkiMusic").error(
-            "[ERROR] - \n\nPlease turn on your Logger Group's Voice Call. Make sure you never close/end voice call in your log group"
-        )
-        sys.exit()
-    except:
-        pass
+    if config.LOG_GROUP_ID:
+        try:
+            await Yukki.stream_call(
+                "http://docs.evostream.com/sample_content/assets/sintel1m720p.mp4"
+            )
+        except NoActiveGroupCall:
+            LOGGER("YukkiMusic").warning(
+                "LOG_GROUP_ID has no active voice chat; skipping logger-group health probe."
+            )
+        except Exception as exc:
+            LOGGER("YukkiMusic").warning(
+                f"Logger-group health probe skipped: {exc}"
+            )
     await Yukki.decorators()
     LOGGER("YukkiMusic").info("Yukki Music Bot Started Successfully")
     await idle()
