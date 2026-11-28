@@ -71,10 +71,17 @@ async def init():
     LOGGER("HadesMusic.plugins").info(
         "Successfully Imported Modules "
     )
+    assistant_running = False
     if assistant_configured:
-        await userbot.start()
-        await HadesMusic.start()
-    if assistant_configured and config.LOG_GROUP_ID:
+        try:
+            await userbot.start()
+            await HadesMusic.start()
+            assistant_running = True
+        except Exception:
+            LOGGER("HadesMusic").exception(
+                "Assistant startup failed; keeping the bot online so normal commands remain available."
+            )
+    if assistant_running and config.LOG_GROUP_ID:
         try:
             await HadesMusic.stream_call(
                 "http://docs.evostream.com/sample_content/assets/sintel1m720p.mp4"
@@ -87,15 +94,22 @@ async def init():
             LOGGER("HadesMusic").warning(
                 f"Logger-group health probe skipped: {exc}"
             )
-    if assistant_configured:
+    if assistant_running:
         await HadesMusic.decorators()
     LOGGER("HadesMusic").info(
         "HadesMusic bot started successfully%s."
-        % (" with assistant playback enabled" if assistant_configured else " without assistant playback")
+        % (" with assistant playback enabled" if assistant_running else " without assistant playback")
     )
     await idle()
 
 
 if __name__ == "__main__":
-    loop.run_until_complete(init())
-    LOGGER("HadesMusic").info("Stopping HadesMusic Bot! Goodbye")
+    try:
+        loop.run_until_complete(init())
+    except Exception:
+        LOGGER("HadesMusic").exception(
+            "Fatal startup error. Check API_ID, API_HASH, BOT_TOKEN, and Railway logs."
+        )
+        raise
+    finally:
+        LOGGER("HadesMusic").info("Stopping HadesMusic Bot! Goodbye")
